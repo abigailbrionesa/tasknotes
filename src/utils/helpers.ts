@@ -730,7 +730,7 @@ export function extractTimeblocksFromNote(content: string, path: string): TimeBl
 export function timeblockToCalendarEvent(
 	timeblock: TimeBlock,
 	date: string,
-	defaultColor = "#6366f1"
+	defaultColor = "#c44d7c"
 ): unknown {
 	// Create datetime strings that FullCalendar interprets consistently
 	// Using date-only format ensures the timeblock appears on the correct day
@@ -742,7 +742,7 @@ export function timeblockToCalendarEvent(
 	const endDateTime = endsAtNextMidnight
 		? `${getNextDateString(date)}T00:00:00`
 		: `${date}T${timeblock.endTime}:00`;
-	const eventColor = normalizeThemeColor(timeblock.color || defaultColor, "#6366f1");
+	const eventColor = normalizeThemeColor(timeblock.color || defaultColor, "#c44d7c");
 
 	return {
 		id: `timeblock-${timeblock.id}`,

@@ -1402,7 +1402,7 @@ export function renderIntegrationsTab(
 									"settings.integrations.subscriptionsList.newCalendarName"
 								),
 								url: "",
-								color: "#6366f1",
+								color: "#c44d7c",
 								enabled: false, // Start disabled until user fills in details
 								type: "remote" as const,
 								refreshInterval: 60,
@@ -2030,7 +2030,7 @@ function renderICSSubscriptionsList(
 		});
 		colorInput.addEventListener("change", () => {
 			void updateSubscription({
-				color: readThemeColorInput(colorInput, subscription.color || "#3788d8"),
+				color: readThemeColorInput(colorInput, subscription.color || "#c44d7c"),
 			});
 		});
 		refreshInput.addEventListener("blur", () => {

@@ -183,7 +183,7 @@ export class SystemController extends BaseController {
 	<style>
 		body { margin: 0; }
 		.swagger-ui .topbar { display: none; }
-		.swagger-ui .info .title { color: #663399; }
+		.swagger-ui .info .title { color: #c44d7c; }
 	</style>
 </head>
 <body>

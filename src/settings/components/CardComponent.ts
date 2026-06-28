@@ -566,7 +566,7 @@ export function createCardInput(
 const THEME_COLOR_DATALIST_ID = "tasknotes-theme-color-options";
 const THEME_COLOR_NATIVE_PICKER_CLASS = "tasknotes-theme-color-picker";
 const THEME_COLOR_TEXT_INPUT_CLASS = "tasknotes-theme-color-text-input";
-const THEME_COLOR_PICKER_FALLBACK = "#6366f1";
+const THEME_COLOR_PICKER_FALLBACK = "#c44d7c";
 const HEX_COLOR_INPUT_PATTERN = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 type ThemeColorTextInput = HTMLInputElement & {

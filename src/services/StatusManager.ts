@@ -260,7 +260,7 @@ export class StatusManager {
 			id,
 			value: "new-status",
 			label: "New status",
-			color: "#808080",
+			color: "#e8a0bf",
 			isCompleted: false,
 			excludeFromCycle: false,
 			order,

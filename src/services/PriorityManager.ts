@@ -221,7 +221,7 @@ export class PriorityManager {
 			id,
 			value: "new-priority",
 			label: "New priority",
-			color: "#808080",
+			color: "#e8a0bf",
 			weight,
 		};
 	}

@@ -1,4 +1,4 @@
-import { FieldMapping, StatusConfig, PriorityConfig } from "../types";
+import { FieldMapping, StatusConfig, PriorityConfig, TagColorConfig } from "../types";
 import {
 	TaskNotesSettings,
 	TaskCreationDefaults,
@@ -30,7 +30,7 @@ export const DEFAULT_STATUSES: StatusConfig[] = [
 		id: "none",
 		value: "none",
 		label: "None",
-		color: "#cccccc",
+		color: "#d9a5b8",
 		isCompleted: false,
 		excludeFromCycle: false,
 		order: 0,
@@ -41,7 +41,7 @@ export const DEFAULT_STATUSES: StatusConfig[] = [
 		id: "open",
 		value: "open",
 		label: "Open",
-		color: "#808080",
+		color: "#e8a0bf",
 		isCompleted: false,
 		excludeFromCycle: false,
 		order: 1,
@@ -52,7 +52,7 @@ export const DEFAULT_STATUSES: StatusConfig[] = [
 		id: "in-progress",
 		value: "in-progress",
 		label: "In progress",
-		color: "#0066cc",
+		color: "#c44d7c",
 		isCompleted: false,
 		excludeFromCycle: false,
 		order: 2,
@@ -63,7 +63,7 @@ export const DEFAULT_STATUSES: StatusConfig[] = [
 		id: "done",
 		value: "done",
 		label: "Done",
-		color: "#00aa00",
+		color: "#b3476f",
 		isCompleted: true,
 		excludeFromCycle: false,
 		order: 3,
@@ -78,28 +78,28 @@ export const DEFAULT_PRIORITIES: PriorityConfig[] = [
 		id: "none",
 		value: "none",
 		label: "None",
-		color: "#cccccc",
+		color: "#d9a5b8",
 		weight: 0,
 	},
 	{
 		id: "low",
 		value: "low",
 		label: "Low",
-		color: "#00aa00",
+		color: "#e8a0bf",
 		weight: 1,
 	},
 	{
 		id: "normal",
 		value: "normal",
 		label: "Normal",
-		color: "#ffaa00",
+		color: "#d4739d",
 		weight: 2,
 	},
 	{
 		id: "high",
 		value: "high",
 		label: "High",
-		color: "#ff0000",
+		color: "#9e2a5a",
 		weight: 3,
 	},
 ];
@@ -153,7 +153,7 @@ export const DEFAULT_CALENDAR_VIEW_SETTINGS: CalendarViewSettings = {
 	// Timeblocking settings
 	enableTimeblocking: false, // Disabled by default - toggleable feature
 	defaultShowTimeblocks: true,
-	defaultTimeblockColor: "#6366f1",
+	defaultTimeblockColor: "#c44d7c",
 	timeblockAttachmentSearchOrder: "name-asc",
 	// Calendar behavior
 	nowIndicator: true,
@@ -314,6 +314,7 @@ export const DEFAULT_SETTINGS: TaskNotesSettings = {
 	fieldMapping: DEFAULT_FIELD_MAPPING,
 	customStatuses: DEFAULT_STATUSES,
 	customPriorities: DEFAULT_PRIORITIES,
+	tagColors: [],
 	// Migration defaults
 	recurrenceMigrated: false,
 	// Release notes defaults
