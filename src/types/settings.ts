@@ -1,4 +1,4 @@
-import { FieldMapping, StatusConfig, PriorityConfig, SavedView, WebhookConfig } from "../types";
+import { FieldMapping, StatusConfig, PriorityConfig, SavedView, WebhookConfig, TagColorConfig } from "../types";
 import type { FileFilterConfig } from "../suggest/FileSuggestHelper";
 
 export interface UserFieldMapping {
@@ -160,6 +160,7 @@ export interface TaskNotesSettings {
 	fieldMapping: FieldMapping;
 	customStatuses: StatusConfig[];
 	customPriorities: PriorityConfig[];
+	tagColors?: TagColorConfig[];
 	// Migration tracking
 	recurrenceMigrated?: boolean;
 	// Release notes tracking

@@ -490,6 +490,42 @@ export class TaskContextMenu {
 			});
 		});
 
+		this.menu.addSeparator();
+
+		// Delete Task (top-level for quick access)
+		this.menu.addItem((item) => {
+			item.setTitle(this.t("contextMenus.task.delete"));
+			item.setIcon("trash");
+			item.onClick(async () => {
+				const file = plugin.app.vault.getAbstractFileByPath(task.path);
+				const fileName = file instanceof TFile ? file.name : task.title;
+				const confirmed = await showConfirmationModal(plugin.app, {
+					title: this.t("contextMenus.task.deleteTitle"),
+					message: this.t("contextMenus.task.deleteMessage", { name: fileName }),
+					confirmText: this.t("contextMenus.task.deleteConfirm"),
+					cancelText: this.t("common.cancel"),
+					isDestructive: true,
+				});
+				if (confirmed) {
+					try {
+						await plugin.taskService.deleteTask(task);
+						if (this.options.onUpdate) {
+							this.options.onUpdate();
+						}
+					} catch (error) {
+						const message =
+							error instanceof Error ? error.message : String(error);
+						tasknotesLogger.error("Error deleting task:", {
+							category: "persistence",
+							operation: "deleting-task",
+							error: error,
+						});
+						new Notice(`Failed to delete task: ${message}`);
+					}
+				}
+			});
+		});
+
 		// Note actions submenu
 		this.menu.addItem((item) => {
 			item.setTitle(this.t("contextMenus.task.noteActions"));

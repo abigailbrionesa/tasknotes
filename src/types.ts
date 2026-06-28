@@ -752,6 +752,11 @@ export interface PriorityConfig {
 	weight: number; // For sorting (higher = more important)
 }
 
+export interface TagColorConfig {
+	tag: string; // Tag name without # prefix (e.g., "ibm")
+	color: string; // Hex color (e.g., "#94A8E3")
+}
+
 // Template configuration presets
 export interface Template {
 	id: string;
@@ -770,6 +775,7 @@ export interface ExportedConfig {
 	fieldMapping: FieldMapping;
 	customStatuses: StatusConfig[];
 	customPriorities: PriorityConfig[];
+	tagColors?: TagColorConfig[];
 }
 
 // Kanban board types
