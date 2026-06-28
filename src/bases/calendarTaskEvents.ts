@@ -67,7 +67,8 @@ export function createScheduledTaskEvent(
 		const end = new Date(start.getTime() + task.timeEstimate * 60 * 1000);
 		endDate = format(end, "yyyy-MM-dd'T'HH:mm");
 	} else if (!hasTime) {
-		endDate = calculateAllDayEndDate(startDate, task.timeEstimate);
+		// For all-day events, use exclusive end date (next day) for FullCalendar semantics
+		endDate = calculateAllDayEndDate(startDate, task.timeEstimate) || formatDateForStorage(new Date(parseDateToLocal(startDate).getTime() + 24 * 60 * 60 * 1000));
 	}
 
 	const borderColor = normalizeThemeColor(
@@ -84,7 +85,7 @@ export function createScheduledTaskEvent(
 		start: startDate,
 		end: endDate,
 		allDay: !hasTime,
-		backgroundColor: "transparent",
+		backgroundColor: colorWithAlpha(borderColor, 0.2),
 		borderColor,
 		textColor,
 		editable: true,
@@ -110,6 +111,9 @@ export function createDueTaskEvent(
 		const start = parseDateToLocal(startDate);
 		const end = new Date(start.getTime() + 30 * 60 * 1000);
 		endDate = format(end, "yyyy-MM-dd'T'HH:mm");
+	} else {
+		// For all-day events, use exclusive end date (next day) for FullCalendar semantics
+		endDate = formatDateForStorage(new Date(parseDateToLocal(startDate).getTime() + 24 * 60 * 60 * 1000));
 	}
 
 	const borderColor = normalizeThemeColor(

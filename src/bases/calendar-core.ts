@@ -660,13 +660,13 @@ export function createICSEvent(
 		if (isGoogleCalendar) {
 			// Google Calendar event - use event's color if available
 			borderColor = icsEvent.color || "#4285F4"; // Default to Google Blue if no color
-			backgroundColor = hexToRgba(borderColor, 0.2);
+			backgroundColor = hexToRgba(borderColor, 0.5);
 			textColor = getEventTextColor(true); // Use theme-appropriate text color
 			subscriptionName = "Google Calendar";
 		} else if (isMicrosoftCalendar) {
 			// Microsoft Calendar event - use event's color if available
 			borderColor = icsEvent.color || "#0078D4"; // Default to Microsoft Blue if no color
-			backgroundColor = hexToRgba(borderColor, 0.2);
+			backgroundColor = hexToRgba(borderColor, 0.5);
 			textColor = getEventTextColor(true); // Use theme-appropriate text color
 			subscriptionName = "Microsoft Calendar";
 		} else {
@@ -679,7 +679,7 @@ export function createICSEvent(
 				return null;
 			}
 
-			borderColor = normalizeThemeColor(subscription.color, "#3788d8");
+			borderColor = normalizeThemeColor(subscription.color, "#c44d7c");
 			backgroundColor = hexToRgba(borderColor, 0.2);
 			textColor = isCssVariable(borderColor) ? getEventTextColor(true) : borderColor;
 			subscriptionName = subscription.name;
@@ -1334,12 +1334,12 @@ function shouldShowRecurringInstance(
 export function createTimeblockEvent(
 	timeblock: TimeBlock,
 	date: string,
-	defaultColor = "#6366f1"
+	defaultColor = "#c44d7c"
 ): CalendarEvent {
 	const startDateTime = `${date}T${timeblock.startTime}:00`;
 	const endDateTime = `${date}T${timeblock.endTime}:00`;
 
-	const backgroundColor = normalizeThemeColor(timeblock.color || defaultColor, "#6366f1");
+	const backgroundColor = normalizeThemeColor(timeblock.color || defaultColor, "#c44d7c");
 	const borderColor = backgroundColor;
 
 	return {

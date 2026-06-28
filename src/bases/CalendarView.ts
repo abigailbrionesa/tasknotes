@@ -57,6 +57,7 @@ import type { EventRef } from "obsidian";
 import { format } from "date-fns";
 import { TaskContextMenu } from "../components/TaskContextMenu";
 import { ICSEventContextMenu } from "../components/ICSEventContextMenu";
+
 import { parseDateToLocal } from "../utils/dateUtils";
 import {
 	CalendarRecreateNavigationState,
@@ -1354,6 +1355,13 @@ export class CalendarView extends BasesViewBase {
 			scrollTime: this.viewOptions.scrollTime,
 			eventMinHeight: this.viewOptions.eventMinHeight,
 			slotEventOverlap: this.viewOptions.slotEventOverlap,
+			slotLabelClassNames: (arg) => {
+				const hour = arg.date.getHours();
+				if ((hour >= 5 && hour < 6) || (hour >= 18 && hour < 22)) {
+					return ["tn-slot-off-hours"];
+				}
+				return [];
+			},
 			eventAllow: () => true, // Allow all drops to proceed visually
 			eventOrder: getTaskNotesCalendarEventOrder(this.dataAdapter.getSortConfig()),
 			events: (fetchInfo, successCallback, failureCallback) => {
@@ -1879,11 +1887,55 @@ export class CalendarView extends BasesViewBase {
 			);
 		}
 
+		// Apply tag-based color overrides
+		this.applyTagColors(allEvents);
+
+		// Add off-hour background events (renders behind regular events in .fc-timegrid-col-bg)
+		const bgStart = new Date(fetchInfo.start);
+		const bgEnd = new Date(fetchInfo.end);
+		bgStart.setHours(0, 0, 0, 0);
+		bgEnd.setHours(0, 0, 0, 0);
+		for (let d = new Date(bgStart); d < bgEnd; d.setDate(d.getDate() + 1)) {
+			const pad = (n: number) => String(n).padStart(2, "0");
+			const ds = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+			allEvents.push({
+				start: `${ds}T05:00:00`,
+				end: `${ds}T06:00:00`,
+				display: "background",
+				classNames: ["tn-bg-off-hours"],
+			});
+			allEvents.push({
+				start: `${ds}T18:00:00`,
+				end: `${ds}T22:00:00`,
+				display: "background",
+				classNames: ["tn-bg-off-hours"],
+			});
+		}
+
 		return filterAllDayEventsForCalendarView(
 			allEvents,
 			this.calendar?.view?.type || this.viewOptions.calendarView,
 			this.viewOptions.showAllDaySlot
 		);
+	}
+
+	private applyTagColors(events: EventInput[]): void {
+		const tagColors = this.plugin.settings.tagColors;
+		if (!tagColors || tagColors.length === 0) return;
+
+		for (const event of events) {
+			const extProps = (event as Record<string, unknown>).extendedProps as Record<string, unknown> | undefined;
+			const taskInfo = extProps?.taskInfo as TaskInfo | undefined;
+			if (!taskInfo?.tags || taskInfo.tags.length === 0) continue;
+
+			for (const config of tagColors) {
+				if (taskInfo.tags.includes(config.tag)) {
+					event.backgroundColor = config.color;
+					event.borderColor = config.color;
+					break;
+				}
+			}
+		}
 	}
 
 	private async buildPropertyBasedEvents(): Promise<EventInput[]> {
@@ -2006,6 +2058,25 @@ export class CalendarView extends BasesViewBase {
 		this.clearPendingCalendarRefreshTimers();
 	}
 
+	private async handleEventDoubleClick(info: EventClickArg): Promise<void> {
+		const { icsEvent, subscriptionName } = info.event.extendedProps || {};
+
+		// ICS events: also open info modal on double-click (same as single click)
+		if (icsEvent) {
+			const modal = new ICSEventInfoModal(
+				this.plugin.app,
+				this.plugin,
+				icsEvent,
+				subscriptionName
+			);
+			modal.open();
+			return;
+		}
+
+		// For other event types, fall through to single-click behavior
+		void this.handleEventClick(info);
+	}
+
 	private async handleEventClick(info: EventClickArg): Promise<void> {
 		const { taskInfo, timeblock, eventType, filePath, icsEvent, subscriptionName } =
 			info.event.extendedProps || {};
@@ -2028,13 +2099,14 @@ export class CalendarView extends BasesViewBase {
 			return;
 		}
 
-		// Handle ICS event click - show info modal
-		if (eventType === "ics" && icsEvent) {
+		// Handle ICS event click - left click shows info modal
+		if (eventType === "ics" && icsEvent && jsEvent.button === 0) {
 			const modal = new ICSEventInfoModal(
 				this.plugin.app,
 				this.plugin,
 				icsEvent,
-				subscriptionName
+				subscriptionName,
+				() => this.expectImmediateUpdate()
 			);
 			modal.open();
 			return;
@@ -2695,6 +2767,19 @@ export class CalendarView extends BasesViewBase {
 				}
 			});
 
+			// Apply priority opacity (weight-based)
+			if (taskInfo.priority) {
+				const priorities = this.plugin.priorityManager?.getAllPriorities();
+				const config = priorities?.find((p) => p.value === taskInfo.priority);
+				if (config && priorities && priorities.length > 0) {
+					const maxWeight = Math.max(...priorities.map((p) => p.weight));
+					if (maxWeight > 0) {
+						const opacity = 0.35 + (config.weight / maxWeight) * 0.65;
+						arg.el.style.setProperty("opacity", String(opacity));
+					}
+				}
+			}
+
 			// Set editable based on event type
 			if (arg.event.setProp) {
 				switch (eventType) {
@@ -2766,7 +2851,7 @@ export class CalendarView extends BasesViewBase {
 			});
 		}
 
-		// Add context menu for ICS events (right-click) - includes Google/Microsoft Calendar
+			// Add context menu for ICS events (right-click) - includes Google/Microsoft Calendar
 		if (icsEvent && eventType === "ics") {
 			arg.el.addEventListener("contextmenu", (e: MouseEvent) => {
 				e.preventDefault();
@@ -2778,13 +2863,33 @@ export class CalendarView extends BasesViewBase {
 					icsEvent: icsEvent,
 					plugin: this.plugin,
 					subscriptionName: subscriptionName,
+					relatedNoteCount: relatedNoteTotal,
 					onUpdate: () => {
-						// Refresh calendar with fresh data when ICS event is updated
 						void this.refreshCalendarWithFreshData();
 					},
 				});
 				contextMenu.show(e);
 			});
+		}
+
+		// Add title click handler for ICS events with a single related note
+		if (icsEvent && eventType === "ics" && relatedNoteTotal === 1) {
+			const titleEl = arg.el.querySelector<HTMLElement>(".fc-event-title");
+			if (titleEl) {
+				titleEl.style.cursor = "pointer";
+				titleEl.addEventListener("click", async (e: MouseEvent) => {
+					if (e.button !== 0) return;
+					e.stopPropagation();
+					const [note] = await this.plugin.icsNoteService.findRelatedNotes(icsEvent);
+					if (note?.path) {
+						const file = this.plugin.app.vault.getAbstractFileByPath(note.path);
+						if (file instanceof TFile) {
+							const newLeaf = e.ctrlKey || e.metaKey;
+							void this.plugin.app.workspace.getLeaf(newLeaf).openFile(file);
+						}
+					}
+				});
+			}
 		}
 
 		// Add hover preview for property-based events (Ctrl+hover to preview note)

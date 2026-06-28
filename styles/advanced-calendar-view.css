@@ -781,8 +781,18 @@ body.is-mobile .timeblock-attachment-remove {
 }
 
 .advanced-calendar-view .fc-timegrid-slot {
-    border-bottom: 1px solid var(--background-modifier-border-hover);
     height: 3rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 35%, transparent);
+}
+
+.advanced-calendar-view .fc-timegrid-slot-label.tn-slot-off-hours {
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+.advanced-calendar-view .fc-bg-event.tn-bg-off-hours {
+    background: rgba(0, 0, 0, 0.2) !important;
+    border: none !important;
+    opacity: 1 !important;
 }
 
 .advanced-calendar-view .fc-timegrid-col {
