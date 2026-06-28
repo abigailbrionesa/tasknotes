@@ -97,6 +97,57 @@ describe("calendar task event builders", () => {
 		expect(context.getThemeTextColor).toHaveBeenCalledWith(true);
 	});
 
+	it("creates date-only all-day scheduled and due events with exclusive end dates", () => {
+		const task = createTask({
+			scheduled: "2026-06-25",
+			due: "2026-06-25",
+		});
+
+		const scheduledEvent = createScheduledTaskEvent(task, createContext());
+		const dueEvent = createDueTaskEvent(task, createContext());
+
+		expect(scheduledEvent).toMatchObject({
+			start: "2026-06-25",
+			end: "2026-06-26",
+			allDay: true,
+		});
+		expect(dueEvent).toMatchObject({
+			start: "2026-06-25",
+			end: "2026-06-26",
+			allDay: true,
+		});
+	});
+
+	it("creates all-day scheduled-to-due spans for multi-day date-only ranges", () => {
+		const events = createScheduledToDueSpanTaskEvents(
+			createTask({ scheduled: "2026-06-25", due: "2026-06-30" }),
+			createContext()
+		);
+
+		expect(events).toHaveLength(1);
+		expect(events[0]).toMatchObject({
+			start: "2026-06-25",
+			end: "2026-07-01",
+			allDay: true,
+		});
+	});
+
+	it("recognizes space-separated datetime strings as timed events", () => {
+		const scheduledEvent = createScheduledTaskEvent(
+			createTask({ scheduled: "2026-06-25 09:00" }),
+			createContext()
+		);
+		const dueEvent = createDueTaskEvent(
+			createTask({ due: "2026-06-25 10:00" }),
+			createContext()
+		);
+
+		expect(scheduledEvent?.allDay).toBe(false);
+		expect(scheduledEvent?.start).toBe("2026-06-25 09:00");
+		expect(dueEvent?.allDay).toBe(false);
+		expect(dueEvent?.start).toBe("2026-06-25 10:00");
+	});
+
 	it("creates all-day scheduled-to-due spans with exclusive end dates", () => {
 		const events = createScheduledToDueSpanTaskEvents(
 			createTask({

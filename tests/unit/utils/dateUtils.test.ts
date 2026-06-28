@@ -327,9 +327,14 @@ describe('DateUtils', () => {
 
   describe('Time-Aware Functions', () => {
     describe('hasTimeComponent', () => {
-      it('should return true for datetime strings', () => {
+      it('should return true for datetime strings with T separator', () => {
         expect(hasTimeComponent('2025-01-15T14:30:00')).toBe(true);
         expect(hasTimeComponent('2025-01-15T14:30')).toBe(true);
+      });
+
+      it('should return true for datetime strings with space separator', () => {
+        expect(hasTimeComponent('2025-01-15 14:30:00')).toBe(true);
+        expect(hasTimeComponent('2025-01-15 14:30')).toBe(true);
       });
 
       it('should return false for date-only strings', () => {
