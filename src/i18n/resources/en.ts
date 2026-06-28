@@ -3066,6 +3066,7 @@ export const en: TranslationTree = {
 		},
 		ics: {
 			showDetails: "Show details",
+			openNote: "Open note",
 			createTask: "Create task from event",
 			createNote: "Create note from event",
 			linkNote: "Link existing note",
@@ -3074,6 +3075,11 @@ export const en: TranslationTree = {
 			copyUrl: "Copy URL",
 			copyMarkdown: "Copy as Markdown",
 			subscriptionUnknown: "Unknown calendar",
+			moveToCalendar: "Move to calendar",
+			deleteEvent: "Delete event",
+			deleteConfirmTitle: "Delete event",
+			deleteConfirmMessage: 'Are you sure you want to delete "{title}" from your calendar?',
+			deleteConfirmButton: "Delete",
 			notices: {
 				copyTitleSuccess: "Event title copied to clipboard",
 				copyLocationSuccess: "Location copied to clipboard",
@@ -3087,6 +3093,11 @@ export const en: TranslationTree = {
 				linkSuccess: 'Linked note "{name}" to event',
 				linkFailure: "Failed to link note",
 				linkSelectionFailure: "Failed to open note selection",
+				eventMoved: 'Event moved to "{calendar}"',
+				moveFailure: "Failed to move event",
+				eventDeleted: "Event deleted",
+				deleteFailure: "Failed to delete event",
+				eventReadonly: "This event comes from a read-only subscription and cannot be deleted",
 			},
 			markdown: {
 				titleFallback: "Untitled event",

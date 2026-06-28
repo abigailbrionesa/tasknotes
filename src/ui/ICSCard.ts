@@ -1,4 +1,4 @@
-import { setIcon, setTooltip } from "obsidian";
+import { setIcon, setTooltip, TFile } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { ICSEvent } from "../types";
 import { ICSEventContextMenu } from "../components/ICSEventContextMenu";
@@ -183,7 +183,23 @@ export function createICSEventCard(
 	parts.push(sourceName);
 	metadata.textContent = parts.join(" • ");
 
-	// Left-click to open detailed info modal
+	// Left-click on title opens note directly if event has exactly one related note
+	if (opts.relatedNoteCount === 1) {
+		titleEl.style.cursor = "pointer";
+		titleEl.addEventListener("click", async (e) => {
+			e.stopPropagation();
+			const [note] = await plugin.icsNoteService.findRelatedNotes(icsEvent);
+			if (note?.path) {
+				const file = plugin.app.vault.getAbstractFileByPath(note.path);
+				if (file instanceof TFile) {
+					const newLeaf = e.ctrlKey || e.metaKey;
+					await plugin.app.workspace.getLeaf(newLeaf).openFile(file);
+				}
+			}
+		});
+	}
+
+	// Left-click elsewhere on card opens info modal
 	card.addEventListener("click", () => {
 		const modal = new ICSEventInfoModal(plugin.app, plugin, icsEvent, sourceName);
 		modal.open();
@@ -198,6 +214,7 @@ export function createICSEventCard(
 			icsEvent: icsEvent,
 			plugin: plugin,
 			subscriptionName: sourceName,
+			relatedNoteCount: opts.relatedNoteCount,
 			onUpdate: () => {
 				// Trigger any necessary updates
 				plugin.app.workspace.trigger("tasknotes:refresh-views");

@@ -1,4 +1,4 @@
-import { Notice, TAbstractFile, TFile } from "obsidian";
+import { Notice, TAbstractFile, TFile, Menu, MenuItem } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { ICSEvent } from "../types";
 import { ICSEventInfoModal } from "../modals/ICSEventInfoModal";
@@ -8,6 +8,16 @@ import { SafeAsync } from "../utils/safeAsync";
 import { ContextMenu } from "./ContextMenu";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 import { showNotice } from "../ui/notifications";
+import { showConfirmationModal } from "../modals/ConfirmationModal";
+import { CalendarProvider, ProviderCalendar } from "../services/CalendarProvider";
+
+type SubmenuMenuItem = {
+	setSubmenu(): Menu;
+};
+
+function getSubmenu(item: MenuItem): Menu {
+	return (item as unknown as SubmenuMenuItem).setSubmenu();
+}
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Components/ICSEventContextMenu" });
 
@@ -15,6 +25,7 @@ export interface ICSEventContextMenuOptions {
 	icsEvent: ICSEvent;
 	plugin: TaskNotesPlugin;
 	subscriptionName?: string;
+	relatedNoteCount?: number;
 	onUpdate?: () => void;
 }
 
@@ -39,6 +50,24 @@ export class ICSEventContextMenu {
 	private buildMenu(): void {
 		const { icsEvent, plugin, subscriptionName } = this.options;
 
+		// Open related note if event has exactly one
+		if (typeof this.options.relatedNoteCount === "number" && this.options.relatedNoteCount === 1) {
+			this.menu.addItem((item) =>
+				item
+					.setTitle(this.t("contextMenus.ics.openNote"))
+					.setIcon("file-text")
+					.onClick(async () => {
+						const [note] = await plugin.icsNoteService.findRelatedNotes(icsEvent);
+						if (note?.path) {
+							const file = plugin.app.vault.getAbstractFileByPath(note.path);
+							if (file instanceof TFile) {
+								await plugin.app.workspace.getLeaf(true).openFile(file);
+							}
+						}
+					})
+			);
+		}
+
 		// Show details option
 		this.menu.addItem((item) =>
 			item
@@ -49,7 +78,8 @@ export class ICSEventContextMenu {
 						plugin.app,
 						plugin,
 						icsEvent,
-						subscriptionName
+						subscriptionName,
+						this.options.onUpdate
 					);
 					modal.open();
 				})
@@ -150,6 +180,58 @@ export class ICSEventContextMenu {
 						new Notice(this.t("contextMenus.ics.notices.copyMarkdownSuccess"));
 					} catch {
 						new Notice(this.t("contextMenus.ics.notices.copyFailure"));
+					}
+				})
+		);
+
+		// Delete / move actions
+		const provider = this.getProviderForEvent();
+		this.menu.addSeparator();
+
+		// Move to calendar (only available for provider-backed events)
+		if (provider) {
+			this.menu.addItem((item) => {
+				item
+					.setTitle(this.t("contextMenus.ics.moveToCalendar"))
+					.setIcon("calendar");
+				const submenu = getSubmenu(item);
+				const calendars = provider.getAvailableCalendars();
+				const { calendarId: sourceCalendarId } = provider.extractEventIds(icsEvent);
+				for (const cal of calendars) {
+					if (cal.id === sourceCalendarId) continue;
+					submenu.addItem((subItem) => {
+						subItem
+							.setTitle(cal.summary)
+							.onClick(async () => {
+								await this.moveEventToCalendar(provider, sourceCalendarId, cal);
+							});
+						// Replace icon with small low-opacity calendar name
+						const itemEl = (subItem as unknown as { dom: HTMLElement }).dom;
+						if (itemEl) {
+							const iconEl = itemEl.querySelector(".menu-item-icon");
+							if (iconEl) {
+								iconEl.innerHTML = "";
+								const label = iconEl.createSpan();
+								label.textContent = cal.summary.substring(0, 4).trim().toLowerCase();
+								label.style.fontSize = "9px";
+								label.style.opacity = "0.45";
+							}
+						}
+					});
+				}
+			});
+		}
+
+		// Delete event (available for all events)
+		this.menu.addItem((item) =>
+			item
+				.setTitle(this.t("contextMenus.ics.deleteEvent"))
+				.setIcon("trash-2")
+				.onClick(async () => {
+					if (provider) {
+						await this.deleteEvent(provider);
+					} else {
+						new Notice(this.t("contextMenus.ics.notices.eventReadonly"));
 					}
 				})
 		);
@@ -319,6 +401,84 @@ export class ICSEventContextMenu {
 		}
 
 		return lines.join("\n");
+	}
+
+	private getProviderForEvent(): CalendarProvider | undefined {
+		return this.options.plugin.calendarProviderRegistry?.findProviderForEvent(
+			this.options.icsEvent
+		);
+	}
+
+	private async moveEventToCalendar(
+		provider: CalendarProvider,
+		sourceCalendarId: string,
+		targetCalendar: ProviderCalendar
+	): Promise<void> {
+		const { icsEvent, onUpdate } = this.options;
+		const { eventId } = provider.extractEventIds(icsEvent);
+
+		await SafeAsync.execute(
+			async () => {
+				const isAllDay = icsEvent.allDay ?? false;
+				const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+				const eventData: import("../services/CalendarProvider").CalendarEventData = {
+					summary: icsEvent.title,
+					description: icsEvent.description,
+					start: isAllDay
+						? { date: icsEvent.start.slice(0, 10) }
+						: { dateTime: icsEvent.start, timeZone: localTimezone },
+					end: icsEvent.end
+						? isAllDay
+							? { date: icsEvent.end.slice(0, 10) }
+							: { dateTime: icsEvent.end, timeZone: localTimezone }
+						: isAllDay
+							? { date: icsEvent.start.slice(0, 10) }
+							: { dateTime: icsEvent.start, timeZone: localTimezone },
+					location: icsEvent.location,
+				};
+
+				await provider.createEvent(targetCalendar.id, eventData);
+				await provider.deleteEvent(sourceCalendarId, eventId);
+				new Notice(
+					this.t("contextMenus.ics.notices.eventMoved", {
+						calendar: targetCalendar.summary,
+					})
+				);
+				if (onUpdate) onUpdate();
+			},
+			{
+				errorMessage: this.t("contextMenus.ics.notices.moveFailure"),
+				noticeHandler: showNotice,
+			}
+		);
+	}
+
+	private async deleteEvent(provider: CalendarProvider): Promise<void> {
+		const { icsEvent, plugin, onUpdate } = this.options;
+		const { calendarId, eventId } = provider.extractEventIds(icsEvent);
+
+		const confirmed = await showConfirmationModal(plugin.app, {
+			title: this.t("contextMenus.ics.deleteConfirmTitle"),
+			message: this.t("contextMenus.ics.deleteConfirmMessage", {
+				title: icsEvent.title,
+			}),
+			confirmText: this.t("contextMenus.ics.deleteConfirmButton"),
+			isDestructive: true,
+		});
+
+		if (!confirmed) return;
+
+		await SafeAsync.execute(
+			async () => {
+				await provider.deleteEvent(calendarId, eventId);
+				new Notice(this.t("contextMenus.ics.notices.eventDeleted"));
+				if (onUpdate) onUpdate();
+			},
+			{
+				errorMessage: this.t("contextMenus.ics.notices.deleteFailure"),
+				noticeHandler: showNotice,
+			}
+		);
 	}
 
 	public show(event: MouseEvent): void {
